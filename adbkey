@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""adbkey COMMAND... : types on the old Mac through the Pico (USB). Commands, one after the other:
+ 1        a character: every single character is a key       text:"dir c:"   a whole text      key:NAME[+NAME]  e.g. key:enter, key:ctrl+alt+del, key:cmd+w
+ wait:S   wait S seconds    power:MS  pull the power-on line for MS ms    restart  Ctrl+Cmd+power key (no effect on a PowerBook 1400)
+ state    levels    clear    log  print and clear the log of the bus    address:H  set the address    silent/audible  hide from the Mac (until the Pico restarts)
+ wake:US  pull the data line    bootsel  Pico into programming mode    selftest  only with a bridge HV1-HV2 and no computer connected
+ us: | de:  keyboard layout set in the running system (default us)"""
+import sys,os,time,glob,termios,select
+# SPDX-License-Identifier: BSD-2-Clause
+N=dict(a=0,s=1,d=2,f=3,h=4,g=5,z=6,x=7,c=8,v=9,b=11,q=12,w=13,e=14,r=15,y=16,t=17,o=31,u=32,i=34,p=35,l=37,j=38,k=40,n=45,m=46)
+N.update({'1':18,'2':19,'3':20,'4':21,'6':22,'5':23,'9':25,'7':26,'8':28,'0':29,' ':49,'\n':36,'\t':48})
+T=dict(enter=36,tab=48,space=49,backspace=51,esc=53,ctrl=54,cmd=55,shift=56,caps=57,alt=58,left=59,right=60,down=61,up=62,**{'del':117},home=115,end=119,pageup=116,pagedown=121,power=127,
+ f1=122,f2=120,f3=99,f4=118,f5=96,f6=97,f7=98,f8=100,f9=101,f10=109,f11=103,f12=111)
+US={**N,'-':27,'=':24,'[':33,']':30,'\\':42,';':41,"'":39,',':43,'.':47,'/':44,'`':50}
+USS=dict(zip('!@#$%^&*()_+{}|:"<>?~','1234567890-=[]\\;\',./`'))
+DE={**N,'z':16,'y':6,'ß':27,'´':24,'ü':33,'+':30,'#':42,'ö':41,'ä':39,',':43,'.':47,'-':44,'<':10,'^':50}
+DES=dict(zip('!"§$%&/()=?*\';:_>°','1234567890ß+#,.-<^'))
+class P:
+    def __init__(s):
+        g=glob.glob('/dev/serial/by-id/*Pico*'); 
+        if not g: sys.exit('Pico not found')
+        s.f=os.open(g[0],os.O_RDWR|os.O_NOCTTY); a=termios.tcgetattr(s.f); a[0]=a[1]=a[3]=0; a[2]|=termios.CLOCAL|termios.CREAD; termios.tcsetattr(s.f,termios.TCSANOW,a); termios.tcflush(s.f,termios.TCIOFLUSH)
+    def c(s,x,w=2):
+        os.write(s.f,(x+'\n').encode()); b=b''; t=time.time()+w
+        while b'\n' not in b:
+            if time.time()>t: sys.exit('no answer from the Pico to '+x)
+            if select.select([s.f],[],[],.1)[0]: b+=os.read(s.f,200)
+        return b.decode().strip()
+    def k(s,codes,hold=.07):
+        for c in codes:
+            if s.c(f'd {c:x}')!='ok': sys.exit('queue full: the Mac does not poll the keyboard')
+            time.sleep(.03)
+        time.sleep(hold)
+        for c in codes[::-1]: s.c(f'u {c:x}')
+        time.sleep(.04)
+def char(z,de):
+    m,sh=(DE,DES) if de else (US,USS)
+    if z in m: return [m[z]]
+    if z in sh: return [56,m[sh[z]]]
+    if z.lower() in m: return [56,m[z.lower()]]
+    sys.exit('no key code for '+repr(z))
+def main(a):
+    if not a or a[0] in('-h','--help'): return print(__doc__)
+    p=P(); de=False
+    for x in a:
+        if x in('us:','de:'): de=x=='de:'
+        elif x.startswith('text:'):
+            for z in x[5:]: p.k(char(z,de))
+        elif x.startswith('key:'):
+            c=[]
+            for n in x[4:].split('+'): c+=[T[n]] if n in T else char(n,de)
+            p.k(c,.15)
+        elif x.startswith('wait:'): time.sleep(float(x[5:]))
+        elif x.startswith('power:'): print(p.c('p '+x[6:],12))
+        elif x=='restart': p.k([54,55,127],.4)
+        elif x=='state': print(p.c('s'))
+        elif x=='levels': print(p.c('n'))
+        elif x=='selftest': print(p.c('t'))
+        elif x.startswith('wake:'): print(p.c('w '+x[5:]))
+        elif x.startswith('address:'): print(p.c('a '+x[8:]))
+        elif x in('silent','audible'): print(p.c('q '+str(int(x=='silent'))))
+        elif x=='log':
+            v=None
+            while (z:=p.c('l'))!='-':
+                t,c,w,h=z.split(); t=int(t); o={0:'reset',1:'flush',2:'listen',3:'talk'}[int(c,16)>>2&3]
+                print(f'{t/1e6:11.4f} +{0 if v is None else (t-v)/1000:9.2f} ms  {c} {o} a{int(c,16)>>4} r{int(c,16)&3}  {w} {int(h,16) if w in("reset","low","wake") else h}'); v=t
+        elif x=='clear': print(p.c('c'))
+        elif x=='bootsel': print(p.c('b'))
+        elif len(x)==1: p.k(char(x,de))
+        else: sys.exit('unknown: '+x)
+if __name__=='__main__': main(sys.argv[1:])
