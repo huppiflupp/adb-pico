@@ -47,3 +47,16 @@ the Pico is moved to another address (15 there).
   it has passed the simulated test, but has not been on a Pico itself.
 
 Written by its owner together with AI coding assistants (mainly Anthropic Claude). License: BSD-2-Clause, see [LICENSE](LICENSE).
+
+## The PowerBook 1400 projects
+
+| Repository | What it is |
+|---|---|
+| [bootmenu-pb1400](https://github.com/huppiflupp/bootmenu-pb1400) | graphical boot menu that starts all of them |
+| [netbsd-pb1400](https://github.com/huppiflupp/netbsd-pb1400) | NetBSD, and the MAME driver for the PowerBook 1400 |
+| [beos-pb1400](https://github.com/huppiflupp/beos-pb1400) | BeOS R5 |
+| [rhapsody-pb1400](https://github.com/huppiflupp/rhapsody-pb1400) | Apple Rhapsody DR2 |
+| [winnt-pb1400](https://github.com/huppiflupp/winnt-pb1400) | Windows NT 4.0 |
+| [aros-pb1400](https://github.com/huppiflupp/aros-pb1400) | AROS |
+| [os2-pb1400](https://github.com/huppiflupp/os2-pb1400) | OS/2 Warp (PowerPC Edition) |
+| **adb-pico** (this one) | Raspberry Pi Pico as an ADB keyboard, for remote control |
