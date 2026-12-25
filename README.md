@@ -17,6 +17,14 @@ system in the boot menu, logging in, restarting Mac OS.
 **Never connect the +5 V of the ADB port to the Pico.** Plug and unplug only while the Mac is off. The Pico has to be connected
 when the Mac is switched on. Do not confuse the ADB port (4 pins) with the serial port (8 pins).
 
+<p>
+<img src="photos/adb-plug.jpg" width="430" alt="Home-made plug in the ADB port with orange, black, red and white wires; the 8-pin serial port next to it is empty">
+<img src="photos/level-shifter.jpg" width="230" alt="The level shifter board with its wires in front of the PowerBook 1400">
+</p>
+
+Left: our plug in the ADB port (orange data, white power-on, red +5 V, black ground), the serial port next to it. Right: the level
+shifter before it was connected.
+
 ## Building and using
 
 ```sh
